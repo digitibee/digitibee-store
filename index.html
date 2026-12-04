@@ -2630,10 +2630,53 @@ status.textContent = "⏳ Menunggu Verifikasi Pembayaran";
 } else {
   document.getElementById("dbPaymentPanel")?.remove();
 
-  status.textContent =
-    order.payment_status === "verified"
-      ? "Pembayaran telah diverifikasi admin"
-      : "⏳ Menunggu Verifikasi Pembayaran";
+  if (order.payment_status === "verified") {
+  status.innerHTML = `
+    <div style="color:#b6477b;font-size:14px;font-weight:800;">
+      ✓ Pembayaran telah diverifikasi admin
+    </div>
+
+    <p style="font-size:13px;line-height:1.6;margin:10px 0;">
+      Admin akan segera mengirimkan akun ke kamu.
+      Terima kasih sudah berbelanja di Digitibee! 🩷
+    </p>
+
+    <button
+      type="button"
+      id="dbReorderButton"
+      class="pink-button"
+      style="
+        width:100%;
+        padding:13px;
+        font-size:13px;
+        border-radius:12px;
+        margin-top:8px;
+      "
+    >
+      Lakukan Pemesanan Ulang ›
+    </button>
+  `;
+
+  document.getElementById("dbReorderButton").onclick = () => {
+    cart = [];
+    saveCart();
+
+    [
+      "digitibeeLastConfirmationId",
+      "digitibeeLastConfirmationCode",
+      "digitibeeCustomerAccessKey",
+      "digitibeeCurrentOrder",
+      "digitibee_request_id"
+    ].forEach(key => localStorage.removeItem(key));
+
+    window.location.hash = "pricelist";
+    window.location.reload();
+  };
+
+} else if (order.payment_status === "rejected") {
+  status.textContent = "❌ Pembayaran ditolak. Silakan hubungi admin.";
+} else {
+  status.textContent = "⏳ Menunggu Verifikasi Pembayaran";
 }
 
     return true;
