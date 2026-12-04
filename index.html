@@ -2527,12 +2527,13 @@ function updateOrderChannel() {
     item.requires_confirmation === true
   );
 
-  if (needsConfirmation) {
+ if (needsConfirmation) {
+    button.style.display = "";
     button.textContent = isIG
       ? "💬 KONFIRMASI STOK VIA INSTAGRAM"
       : "💬 KONFIRMASI STOK VIA WHATSAPP";
-    } else {
-    button.textContent = "LANJUT KE CHECKOUT 🔜";
+  } else {
+    button.style.display = "none";
   }
 
   const confirmationTurnstile =
