@@ -186,107 +186,247 @@
 
       const fragment = document.createDocumentFragment();
 
-      for (const order of orders) {
-        const card = document.createElement("article");
-        card.style.cssText =
-          "background:#fffafd;border:1px solid #f1c4da;" +
-          "border-radius:17px;padding:15px;" +
-          "margin:13px 0;overflow-wrap:anywhere;";
+for (const order of orders) {
+  const card = document.createElement("article");
 
-        const title = text(
-          "h3",
-          "🛍️ " + (order.order_number || "Pesanan")
-        );
-        title.style.cssText =
-          "color:#b7467f;font-size:16px;margin:0 0 10px";
-        card.appendChild(title);
+  card.style.cssText =
+    "background:#ffffff;border:1.5px solid #efbfd5;" +
+    "border-radius:16px;padding:14px;" +
+    "margin:10px 0;overflow-wrap:anywhere;";
 
-        const date = order.created_at
-          ? new Date(order.created_at).toLocaleString("id-ID")
-          : "-";
-        row(card, "Tanggal", date);
+  const customer = customerMap.get(
+    String(order.customer_id)
+  );
 
-        const customer = customerMap.get(
-          String(order.customer_id)
-        );
-        row(card, "Nama", customer?.full_name);
+  const channel = String(order.order_channel || "")
+    .toLowerCase();
 
-        const channel = String(order.order_channel || "")
-          .toLowerCase();
+  const orderItems =
+    itemsByOrder.get(String(order.id)) || [];
 
-        row(
-          card,
-          "Order Melalui",
-          channel === "instagram" ? "Instagram" :
-          channel === "whatsapp" ? "WhatsApp" : "-"
-        );
+  const statuses = {
+    pending_confirmation: "MENUNGGU KONFIRMASI",
+    checking_availability: "PENGECEKAN STOK",
+    awaiting_payment: "MENUNGGU PEMBAYARAN",
+    payment_review: "MENUNGGU VERIFIKASI",
+    paid: "PEMBAYARAN DITERIMA",
+    processing: "PESANAN DIPROSES",
+    completed: "PESANAN SELESAI",
+    cancelled: "PESANAN DIBATALKAN"
+  };
 
-        row(
-          card,
-          channel === "instagram"
-            ? "Username Instagram"
-            : "Nomor WhatsApp",
-          order.contact_value
-        );
+  const header = document.createElement("div");
+  header.style.cssText =
+    "display:flex;align-items:center;gap:10px;";
 
-        row(card, "Perangkat", order.device_name);
-        row(card, "Lokasi", order.device_location);
-        row(card, "Catatan", order.customer_note);
+  const icon = text("div", "🛍️");
+  icon.style.cssText =
+    "width:36px;height:36px;flex-shrink:0;" +
+    "background:#fbd5e7;border-radius:50%;" +
+    "display:flex;align-items:center;" +
+    "justify-content:center;font-size:20px;";
 
-        const link = makeContact(order);
-        if (link) card.appendChild(link);
+  const info = document.createElement("div");
+  info.style.cssText = "flex:1;min-width:0;";
 
-        const divider = document.createElement("hr");
-        divider.style.cssText =
-          "border:0;border-top:1px dashed #ebbbd1;margin:15px 0";
-        card.appendChild(divider);
+  const title = text(
+    "div",
+    "#" + (order.order_number || "Pesanan")
+  );
 
-        const productTitle = text("h4", "Detail Produk");
-        productTitle.style.color = "#b7467f";
-        card.appendChild(productTitle);
+  title.style.cssText =
+    "color:#a83f75;font-size:11px;" +
+    "font-weight:800;overflow-wrap:anywhere;";
 
-        const orderItems =
-          itemsByOrder.get(String(order.id)) || [];
+  const date = text(
+    "div",
+    order.created_at
+      ? new Date(order.created_at).toLocaleString("id-ID")
+      : "-"
+  );
 
-        if (!orderItems.length) {
-          card.appendChild(text("p", "Detail item belum tersedia."));
-        }
+  date.style.cssText =
+    "font-size:11px;color:#987487;margin-top:5px;";
 
-        for (const item of orderItems) {
-          const variant = variantMap.get(
-            String(item.variant_id)
-          );
+  const status = text(
+    "span",
+    statuses[order.order_status] || "STATUS TIDAK DIKENAL"
+  );
 
-          const name = [
-  item.product_name || "Produk",
-  variant?.name,
-  variant?.duration
-].filter(Boolean).join(" ");
+  let statusColor = "#b97713";
 
-          row(card, "Paket", name);
-          row(
-            card, "Jumlah / Subtotal",
-            item.quantity + " × " + money(item.price) +
-            " = " + money(item.subtotal)
-          );
-        }
+  if (["paid", "processing", "completed"].includes(order.order_status)) {
+    statusColor = "#4d9b72";
+  }
 
-        row(card, "Total", money(order.total_amount));
-        row(
-          card, "Pembayaran",
-          order.payment_status || "pending"
-        );
-        row(
-          card, "Status Pesanan",
-          order.order_status || "pending"
-        );
-        row(
-          card, "Konfirmasi Admin",
-          order.confirmation_required ? "Diperlukan" : "Tidak"
-        );
+  if (order.order_status === "cancelled") {
+    statusColor = "#c75b72";
+  }
 
-        fragment.appendChild(card);
-      }
+  status.style.cssText =
+    "display:inline-block;background:" + statusColor + ";" +
+    "color:white;border-radius:20px;padding:6px 9px;" +
+    "font-size:9px;font-weight:800;margin-top:6px;";
+
+  info.append(title, date, status);
+  header.append(icon, info);
+  card.appendChild(header);
+
+  const divider = document.createElement("hr");
+  divider.style.cssText =
+    "border:0;border-top:2px dashed #ee91bc;margin:12px 0;";
+
+  card.appendChild(divider);
+
+  const summary = document.createElement("div");
+  summary.style.cssText =
+    "font-size:14px;color:#b54780;font-weight:600;";
+
+  function infoRow(container, label, value) {
+    const line = document.createElement("div");
+
+    line.style.cssText =
+      "display:flex;justify-content:space-between;" +
+      "align-items:flex-start;gap:12px;margin-bottom:10px;";
+
+    const left = text("span", label);
+    const right = text("span", value ?? "-");
+
+    right.style.cssText =
+      "text-align:right;max-width:60%;overflow-wrap:anywhere;";
+
+    line.append(left, right);
+    container.appendChild(line);
+  }
+
+  infoRow(summary, "Nama Pemesan", customer?.full_name);
+
+  for (const item of orderItems) {
+    const variant = variantMap.get(
+      String(item.variant_id)
+    );
+
+    infoRow(
+      summary,
+      "Produk",
+      [item.product_name, variant?.name]
+        .filter(Boolean).join(" ")
+    );
+
+    infoRow(summary, "Durasi", variant?.duration);
+    infoRow(summary, "Jumlah", item.quantity);
+  }
+
+  infoRow(
+    summary,
+    "Total Pembayaran",
+    money(order.total_amount)
+  );
+
+  card.appendChild(summary);
+
+  const detail = document.createElement("div");
+
+  detail.style.cssText =
+    "display:none;border-top:1px dashed #ee91bc;" +
+    "padding-top:12px;margin-top:12px;" +
+    "font-size:13px;color:#b54780;font-weight:600;";
+
+  infoRow(
+    detail,
+    "Order Melalui",
+    channel === "instagram" ? "Instagram" :
+    channel === "whatsapp" ? "WhatsApp" : "-"
+  );
+
+  infoRow(
+    detail,
+    channel === "instagram"
+      ? "Username Instagram"
+      : "Nomor WhatsApp",
+    order.contact_value
+  );
+
+  infoRow(detail, "Perangkat", order.device_name);
+  infoRow(detail, "Lokasi", order.device_location);
+  infoRow(detail, "Catatan", order.customer_note || "-");
+
+  for (const item of orderItems) {
+    infoRow(
+      detail,
+      "Subtotal",
+      item.quantity + " × " + money(item.price) +
+      " = " + money(item.subtotal)
+    );
+  }
+
+  const paymentStatuses = {
+    pending: "Belum Diverifikasi",
+    verified: "Terverifikasi",
+    rejected: "Ditolak"
+  };
+
+  infoRow(
+    detail,
+    "Pembayaran",
+    paymentStatuses[order.payment_status] || "-"
+  );
+
+  infoRow(
+    detail,
+    "Konfirmasi Admin",
+    order.confirmation_required ? "Diperlukan" : "Tidak"
+  );
+
+  const actions = document.createElement("div");
+
+  actions.style.cssText =
+    "display:flex;justify-content:center;" +
+    "gap:8px;margin-top:14px;flex-wrap:wrap;";
+
+  const link = makeContact(order);
+
+  if (link) {
+    link.textContent =
+      channel === "instagram"
+        ? "Hubungi IG"
+        : "Hubungi WA";
+
+    link.style.cssText =
+      "display:inline-block;width:110px;" +
+      "background:#d95791;color:white;" +
+      "padding:11px 5px;border-radius:10px;" +
+      "font-size:12px;font-weight:800;" +
+      "text-align:center;text-decoration:none;";
+
+    actions.appendChild(link);
+  }
+
+  const detailButton = text("button", "Lihat Detail");
+
+  detailButton.type = "button";
+
+  detailButton.style.cssText =
+    "width:110px;background:#f9dce9;" +
+    "color:#a7477d;border:none;" +
+    "border-radius:10px;padding:11px 5px;" +
+    "font-size:12px;font-weight:800;" +
+    "text-decoration:none;";
+
+  detailButton.onclick = () => {
+    const opened = detail.style.display !== "none";
+
+    detail.style.display = opened ? "none" : "block";
+
+    detailButton.textContent =
+      opened ? "Lihat Detail" : "Tutup Detail";
+  };
+
+  actions.appendChild(detailButton);
+
+  card.append(actions, detail);
+  fragment.appendChild(card);
+}
 
       list.replaceChildren(fragment);
 
