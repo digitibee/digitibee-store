@@ -2376,6 +2376,18 @@ function renderOrderTimeline(status) {
 }
 
 async function updateConfirmationStatus() {
+  const savedRequestId = localStorage.getItem("digitibeeLastConfirmationId");
+  const savedRequestCode = localStorage.getItem("digitibeeLastConfirmationCode");
+
+  if (savedRequestId && savedRequestCode) {
+    document.getElementById("dbCheckoutButton").style.display = "none";
+    document.getElementById("dbConfirmationTurnstile").style.display = "none";
+
+    const statusBox = document.getElementById("digitibeeOrderStatus");
+    statusBox.style.display = "block";
+    statusBox.textContent = "⏳ Memeriksa status pesanan...";
+  }
+
   const paymentRestored = await restoreDigitibeePayment();
 
 if (paymentRestored) return;
