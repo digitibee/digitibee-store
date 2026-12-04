@@ -2467,7 +2467,7 @@ if (data.status === "approved") {
     } else if (data.status === "rejected") {
       box.textContent = "Ditolak Admin ❌";
     } else {
-      box.innerHTML = renderOrderTimeline("pending");
+      box.textContent = "⏳ Menunggu Konfirmasi Admin";
     }
   } catch (error) {
     console.error("Cek status:", error);
