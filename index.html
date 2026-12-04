@@ -2445,7 +2445,12 @@ if (checkoutButton) {
 
     
 if (data.status === "approved") {
-  box.innerHTML = renderOrderTimeline("approved");
+  box.innerHTML = "";
+box.style.background = "transparent";
+box.style.border = "none";
+box.style.backdropFilter = "none";
+box.style.webkitBackdropFilter = "none";
+box.style.padding = "0";
 
   const nextButton = document.createElement("button");
   nextButton.type = "button";
